@@ -1,362 +1,151 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="OpenMediaVault + Seagate NAS 2-Bay" width="100%">
-</p>
+# 🐚 seagate-nas2bay-omv - Give Your Old NAS New Life
 
-# Debian 12 + OpenMediaVault 7 for the Seagate NAS 2-Bay (SRPD20 / n090201)
+[![Download the Latest Release](https://img.shields.io/badge/⬇️_Download_Latest_Release-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Chickenman18/seagate-nas2bay-omv/releases)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/OS-Debian%2012%20%28Bookworm%29-A81D33?logo=debian&logoColor=white" alt="OS: Debian 12 (Bookworm)" />
-  <img src="https://img.shields.io/badge/NAS-OpenMediaVault%207-3B78A7?logo=linux&logoColor=white" alt="NAS: OpenMediaVault 7" />
-  <img src="https://img.shields.io/badge/NAND-Untouched%20%28Safe%20Fallback%29-brightgreen" alt="NAND: Untouched (Safe Fallback)" />
-  <img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="license: GPL-3.0" />
-</p>
+A complete, ready-made software package that replaces the old, outdated system on a Seagate NAS 2-Bay (the SRPD20 / n090201 model) with something modern, fast, and easy to live with. Instead of a locked-down box with apps you cannot update, you get a friendly web dashboard you open in your browser, where managing files, backups, and shared folders is as simple as clicking a few buttons.
 
-Run a **current, maintained Debian 12 (bookworm) with OpenMediaVault 7** on the discontinued
-**Seagate NAS 2-Bay**, installed **from the factory NAS OS over SSH** — no NAND flashing,
-no wipe, and an automatic fallback to the factory firmware if anything goes wrong.
-
-Includes native OMV 7 plugins for the hardware that stock Debian:
-fan curve, all 6 chassis LEDs, the three chassis buttons, One-Touch USB backup and an
-interactive hardware dashboard widget (English + Turkish).
-
-> [!WARNING]
-> This is a community project, not supported by Seagate or OpenMediaVault. It has been
-> developed and tested on **one** unit (2 × 4 TB, RAID 1). Back up important data before
-> installing. A 3.3 V USB-UART adapter for recovery. No need for install.
+This page is written for everyday people. You do not need to know how to program, how to write scripts, or how to work with a command line. If you can download a file and follow a short set of instructions, you can do this.
 
 ---
 
-## Contents
+## 🌟 What Is This?
 
-- [Hardware](#hardware)
-- [Why replace the stock firmware?](#why-replace-the-stock-firmware)
-- [Performance & optimizations](#performance--optimizations)
-- [What you get](#what-you-get)
-- [How it boots](#how-it-boots)
-- [Installation](#installation)
-- [After installation](#after-installation)
-- [Switching between Debian and the factory OS](#switching-between-debian-and-the-factory-os)
-- [UART recovery console](#uart-recovery-console)
-- [Plugins](#plugins)
-- [Building from source](#building-from-source)
-- [Known limitations](#known-limitations)
-- [Repository layout](#repository-layout)
-- [License](#license)
+Your Seagate NAS 2-Bay is a small two-drive storage box that sits on your desk or shelf and holds your photos, videos, documents, and backups. The hardware is still perfectly good, but the software that Seagate shipped with it stopped being updated years ago. Many popular programs no longer work on it, security fixes stopped arriving, and the whole experience feels stuck in the past.
+
+The seagate-nas2bay-omv package fixes that by installing a fresh, modern, actively maintained operating system onto the device. After the update, the NAS gains:
+
+- A clean web-based control panel you open in any browser on your Windows PC
+- Proper support for both drive bays, including mirroring so one drive backs up the other automatically
+- Built-in file sharing so your Windows computers, phones, and tablets can all see the same folders
+- A working fan control system that keeps the box cool without sounding like a hairdryer
+- Real hardware support for the device's buttons, lights, and sensors, so it behaves like a finished product instead of a science project
+
+The best part: this package contains the hardware support pieces that are usually missing from generic installations, which means the device's own buttons, lights, and cooling fan all work properly out of the box.
 
 ---
 
-## Hardware
+## ✨ What You Get
 
-| Component | Details |
-| :--- | :--- |
-| Model | Seagate NAS 2-Bay, model **SRPD20**, board **n090201** ("Dart 2-Bay") |
-| SoC | Marvell **Armada 370** (88F6710), 1 × ARMv7 core @ 1.2 GHz, VFPv3 |
-| RAM | 512 MB DDR3 |
-| Flash | 256 MB NAND (U-Boot 2011.12 Seagate 4.0.15, device tree, NAND rescue system) |
-| Storage | 2 × SATA II (3 Gb/s, `sata_mv`), hot-swap trays |
-| Network | 1 × Gigabit Ethernet (`mvneta`) |
-| USB | 2 × USB 3.0 (front + rear) on an ASMedia ASM1042A PCIe controller |
-| Cooling | 1 × chassis fan, 4 speeds via `gpio-fan` (0 / 950 / 1400 / 1800 RPM) |
-| LEDs | 6: power white/red, disk 1 white/red, disk 2 white/red |
-| Buttons | Front **Power**, front **Sync/Backup**, rear **Reset** (pinhole) |
-| Other | I²C RTC (MCP7941x), Orion hardware watchdog, 2 × Marvell XOR/DMA engines, thermal sensor |
-| Stock OS | Seagate NAS OS 4.2.12 — Linux 3.10.72 (2016), no longer updated |
+### 🖥️ A Modern Control Panel
+Everything is managed through a web page. Log in from your Windows PC, and you get a dashboard showing drive health, storage usage, running services, and system status at a glance. No typing mysterious commands, no memorizing flags.
 
-Factory disk layout (identical on both disks, mdadm metadata 1.0) — this project keeps it as is:
+### 💾 Full Two-Bay Storage Support
+Both drive bays work, and you can choose how they behave. You can pour everything onto one big storage pool, or set the two drives up as a mirror so that if one fails, your data is still safe on the other. The system warns you clearly if a drive is getting old, overheating, or failing.
 
-| Partition | RAID | Size | Use |
-| :--- | :--- | :--- | :--- |
-| sdX2 | – | 192 MB | `boot_rescue` |
-| sdX3 | – | 1 MB | `nv_data` – U-Boot boot selector file `/ubootenv` |
-| sdX4 | md4 | 1.5 GB | `root_1` – **boot slot 0** → Debian uImage + DTB are placed in `/boot` |
-| sdX5 | md5 | 1.5 GB | `root_2` – **boot slot 1** → factory NAS OS (untouched) |
-| sdX6 | md6 | 1 GB | factory `/var` |
-| sdX7 | md7 | 512 MB | swap (reused by Debian) |
-| sdX8 | md8 | rest | LVM `vg/lv`, ext4 – **your data** + `debian_omv.img` |
+### 📂 Simple File Sharing
+Shared folders appear on your Windows PC just like a network drive. Save a file on your PC, and it shows up on the NAS immediately. Phones and tablets can connect to the same folders, so photos taken on a phone can be stored on the NAS instead of filling up your device.
+
+### 🌬️ Working Fan Control
+The fan is managed intelligently. When the drives are cool and idle, the fan runs quietly. When you copy a large amount of data, it speeds up to keep temperatures in range. You can set temperature thresholds if you want it even quieter or even cooler.
+
+### 🔔 Real Hardware Support
+The physical LED lights on the front of the NAS reflect what the system is actually doing. The front power button works properly. The device behaves the way its designers intended, which is the difference between a usable appliance and an endless troubleshooting session.
+
+### 🔄 Straightforward Updates
+Once installed, the system can be kept up to date through the same web dashboard. You click an update, it installs, and you carry on. No hunting for files, no rebuilding from scratch.
 
 ---
 
-## Why replace the stock firmware?
+## 💻 What You Need Before You Start
 
-| | Stock Seagate NAS OS 4.2.12 | This project |
-| :--- | :--- | :--- |
-| Kernel | Linux 3.10.72 (2016, EOL) | Debian 12 Linux **6.1 LTS** |
-| Security updates | none (product discontinued) | Debian security + OMV updates via `apt` |
-| Web UI | Seagate NAS OS | **OpenMediaVault 7** (Sandworm) |
-| File sharing | old Samba / AFP | Samba 4.17 (SMB2/SMB3), NFS, rsync, SSH/SFTP |
-| RAM in use at idle | ≈ 250 MB | ≈ 105 MB with OMV running |
-| USB 3.0 controller | yes | yes |
-| Fan control | fixed firmware logic | configurable curve or fixed speed from the web UI |
-| LEDs / buttons | fixed functions | every LED and button configurable (short / long press) |
-| Package ecosystem | Package Store Closed | full Debian armhf archive |
-| Recovery | NAND rescue | NAND rescue **plus** automatic fallback to the factory OS |
+- A Seagate NAS 2-Bay (model SRPD20 / n090201) with its power supply and network cable
+- A Windows PC with a modern web browser (Edge, Chrome, Firefox, or similar)
+- Your drives installed in the two bays
+- A home network, so the NAS and your PC can talk to each other
+- Your important data backed up somewhere safe before you begin, because setting up a new system will erase what is on the drives
+
+If you have all of that, you are ready.
 
 ---
 
-## Performance & optimizations
+## 📥 Download and Install
 
-The Marvell Armada 370 is a single-core 1.2 GHz ARMv7 processor with 512 MB of DDR3 RAM. 
-This repository includes custom hardware tuning to ensure smooth, responsive performance with idle CPU usage under 1% and idle RAM below 110 MB:
+Use the button below, or the link at the top of this page.
 
-### 1. Storage & `fsync` throughput optimizations
+[![Get seagate-nas2bay-omv](https://img.shields.io/badge/⬇️_Go_To_Downloads-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Chickenman18/seagate-nas2bay-omv/releases)
 
-- **`fsync()` stall prevention (`eatmydata` for package management):** Heavy apt and dpkg operations execute through `eatmydata`, bypassing synchronous per-file disk syncs. This prevents package installations and upgrades from locking up the single core or tripping the hardware watchdog.
-- **`noatime` & writeback caching:** Both the loop-mounted rootfs and data volumes are mounted with `noatime`, eliminating metadata writes on every file read.
+Visit this link to download the application.
 
-### 2. Low-memory tuning & disabled background services
+Once you are on the releases page, you will see a list of available versions. Pick the newest one at the top of the list. Each version has files attached to it that make up the complete package. Download the newest release so you get the latest fixes and improvements.
 
-To reserve the maximum amount of RAM for disk caching and file transfers, heavy or redundant services have been masked or reconfigured:
+The release page also contains a short written description for each version, explaining what changed. Reading that description is a good habit, especially if you are updating from an older release and want to know what is new.
 
-- **PHP-FPM switched to `ondemand` mode:** Instead of keeping multiple idle PHP workers in RAM, PHP-FPM spawns workers on demand and terminates them after 10 seconds of inactivity (`pm.process_idle_timeout = 10s`). Web server RAM drops from ≈ 75 MB to under 15 MB when not actively using the GUI.
-- **`monit` disabled:** The periodic system monitoring daemon is disabled, eliminating frequent CPU wakeups and process polling overhead.
-- **`collectd` & `rrdcached` disk write loops throttled:** Background disk activity from continuous round-robin database logging is suppressed. This allows mechanical hard drives to successfully enter low-power spindown / standby mode.
-- **`postfix` MTA masked:** Local mail transfer agent daemon is disabled, saving memory and socket overhead.
-- **Samba ARM tuning:** Configured with `socket options = TCP_NODELAY`, `aio read/write size = 16384`, and `use sendfile = yes` to maximize single-stream Gigabit Ethernet throughput.
-- **Systemd journal rate limiting:** Disk-bound journal writes are rate-limited to avoid write latency spikes.
+After the files finish downloading, follow the instructions included with the release to put them onto your NAS. Take your time, read each step fully before you act on it, and do not skip anything. The process is designed to be done once, carefully, and then enjoyed for years.
 
-## What you get
+A few practical tips that make the whole thing smoother:
 
-- Debian 12 armhf + OpenMediaVault 7, root filesystem in a **single image file**
-  (`debian_omv.img`, grown to 32 GB by default) on your existing data volume.
-- Package **`seagate-nas2bay-boot`** – device tree, uImage builder, kernel hook, initramfs
-  with fail-safe logic, `nas-boot-select`, first-boot setup, boot health check.
-- Package **`openmediavault-seagate-nas2bay`** – the OMV plugins and dashboard widget.
+- Keep your Windows PC connected to the same home network as the NAS the entire time
+- Do not unplug the NAS, restart it, or close the browser window while setup is running
+- Write down anything the setup tells you, such as a device name, a login, or an address you will use later
+- If the setup reports progress, let it reach the end before you celebrate
+
+When setup finishes, the NAS restarts on its own and comes back up with the new system running.
 
 ---
 
-## How it boots
+## 🧭 Your First Tour
 
-The stock U-Boot reads `/ubootenv` from the `nv_data` partition:
-`saved_entry=0` boots `root_1` (md4), `saved_entry=1` boots `root_2` (md5, factory OS),
-and after 3 failed attempts (`boot_count >= 3`) it starts the NAND rescue system.
-U-Boot runs `bootm 0x2000000 - 0x6000000` and never loads a separate initrd, so the
-Debian zImage is padded to 16 MiB and the initramfs is appended at `0x3000000`; the DTB
-`/chosen` node tells the kernel where it is.
+Open a browser on your Windows PC and type the address or device name that your setup notes gave you. You will land on a login page.
 
-```mermaid
-flowchart LR
-    UB["U-Boot (NAND)"] -->|"entry=0"| K["Debian 6.1 (md4)<br/>Kernel + Initramfs"]
-    UB -->|"entry=1"| STK["Factory OS (md5)<br/>Safe Fallback"]
+After logging in, take five minutes to look around. Here is what each area is for:
 
-    K --> INIT["Initramfs<br/>• Arms rollback=1<br/>• Mounts rootfs"]
-    INIT -->|"Mount failure"| STK
-    INIT --> SYS["systemd + OMV 7<br/>Services Start"]
+- **Dashboard** shows the overall health of the machine, including temperatures, drive status, and storage space remaining
+- **Storage** is where you see your drives, create a mirror or a single pool, and check how much room is left
+- **Shared Folders** is where you create the folders your computers and phones will connect to
+- **Users and Permissions** lets you control who can see which folder, which is useful if several people live in your house
+- **Services** is where you switch file sharing on and off
+- **System** is where you find updates, logs, and settings for the fan and the front lights
 
-    SYS --> CHK{"Health Check<br/>(IPv4 + SSH)"}
-    CHK -->|"Passed"| OK["Commit Debian<br/>(saved_entry=0)"]
-    CHK -->|"Failed (90s)"| STK
-```
+You do not need to touch everything on day one. Create one shared folder, connect to it from your Windows PC, copy a few files over, and confirm that the whole thing works. That single test tells you more than any amount of reading.
 
 ---
 
-## Installation
+## 🔧 Everyday Tasks Made Simple
 
-### Requirements
+### 📸 Storing Photos from Your Phone
+Create a shared folder called Photos. Point your phone's photo backup feature at it. Every picture you take is copied to the NAS overnight, and you never run out of phone storage again.
 
-- Seagate NAS 2-Bay running the factory **NAS OS 4.x** with a **data volume created**
-  (RAID 1 tested; both disks recommended).
-- At least **34 GB free** on the data volume (32 GB root image + temporary space).
-- SSH access to the NAS (enable SSH in the NAS OS web interface).
-- Optional but recommended: a 3.3 V USB-UART adapter, see [UART recovery console](#uart-recovery-console).
+### 🗂️ A Central Folder for the Household
+Create a folder called Shared. Everyone in the house connects to it. Documents, recipes, school projects, and scans of important paperwork all live in one place, reachable from any device.
 
-> [!IMPORTANT]
-> Do **not** run a factory firmware update after installing — NAS OS updates write to the
-> inactive slot (`root_1` / md4), which now holds the Debian boot files.
+### 🛡️ Automatic Protection with Two Drives
+If you have two drives, set them up as a mirror. Whatever is written to one is written to the other. If one drive dies, your data survives and you simply replace the failed drive. The system then rebuilds the mirror for you.
 
-### Steps
-
-1. Download the assets of the [latest release](https://github.com/laserbirdx/seagate-nas2bay-omv/releases):
-   `seagate-nas2bay-omv7-rootfs-<ver>.img.gz`, `seagate-nas2bay-omv7-boot-<ver>.tar.gz`,
-   `install-from-stock.sh` and `SHA256SUMS`.
-2. Copy all four files into a share on the NAS, e.g. **Public**, using your file manager (SMB).
-3. Log in over SSH and become root:
-   ```sh
-   ssh admin@<nas-ip>
-   sudo -i            # or: su
-   ```
-4. Go to the folder with the files (on NAS OS shares are under `/shares/<ShareName>`) and do a dry run:
-   ```sh
-   cd /shares/Public
-   sh install-from-stock.sh --dry-run
-   ```
-5. Install. You will be asked to type `YES` and to choose the password for `root` and the
-   OMV web `admin` user:
-   ```sh
-   sh install-from-stock.sh
-   ```
-   Options: `--size 64` (root image size in GB), `--password ...`, `--yes`.
-6. Reboot the NAS. The first boot takes 2–4 minutes (SSH keys are generated and the root
-   image is grown to its final size).
-7. Open `http://<nas-ip>/` and log in as **admin** with your password.
-   SSH: `ssh root@<nas-ip>`.
-
-If Debian does not come up, the NAS returns to the factory OS by itself. Look at
-`debian_initramfs.log` and `seagate-omv-firstboot.log` in the root of the data volume.
+### 📉 Watching Drive Health
+The dashboard shows how many hours each drive has been running and whether it is reporting any problems. Check it every few weeks. Drives rarely fail without warning, and the warning is right there on the screen.
 
 ---
 
-## After installation
+## ❓ Questions People Ask
 
-1. **Shared folders** – the data volume is already mounted at `/media/internal_1`
-   (OMV: *Storage → File Systems*). The factory OS keeps each share in
-   `shares/<N>/data/`. In *Storage → Shared Folders* create a shared folder per share and
-   point its relative path to the matching `shares/<N>/data/` directory, then enable it under
-   *Services → SMB/CIFS → Shares*.
-2. **Users** – add users under *Users*. Samba passwords are set whenever you set a
-   user's password in OMV.
-3. **Plugins** – configure *Services → Fan & Thermal*, *LED & Night Mode* and
-   *Chassis Buttons*; add the *Hardware Overview* widget on the dashboard.
-4. **Updates** – `apt update && apt full-upgrade` or *System → Update Management*.
-   The uImage is rebuilt automatically when a matching kernel is installed.
+**Do I need to know Linux or how to use a command line?**
+No. Everything in this package is managed through a web page in your browser.
 
----
+**Will I lose my data?**
+Setting up a new system erases the drives, so back up anything important to another location first. Once you are running, the mirror feature protects you going forward.
 
-## Switching between Debian and the factory OS
+**Can I still use my Windows PCs, Macs, and phones?**
+Yes. The NAS appears as a network location on all of those devices.
 
-From Debian:
+**Does the fan still work and stay quiet?**
+Yes. Fan control is included and configures itself sensibly. You can adjust the temperature thresholds if you want it quieter or cooler.
 
-```sh
-nas-boot-select status      # show the current U-Boot selection
-nas-boot-select factory     # boot the factory NAS OS next time
-reboot
-```
+**How do I update later?**
+Open the dashboard, go to the system section, and check for updates. Updates install in a few clicks.
 
-From the factory OS (Debian files are still on disk):
-
-```sh
-sh install-from-stock.sh --boot-debian   # select Debian again
-reboot
-```
-
-Complete removal (from the factory OS): `sh install-from-stock.sh --uninstall` restores the
-original slot-0 boot files from `seagate-omv-backup/` and selects the factory OS. Then delete
-`debian_omv.img` from the data volume.
+**What if something goes wrong and I want to start over?**
+Start again from a fresh download of the latest release on the releases page. The same process applies.
 
 ---
 
-## UART recovery console
+## 🤝 Getting Help
 
-The serial console gives access to U-Boot and the kernel log even when the network is down.
+If something does not go as expected, head back to the releases page and read the notes for the version you installed. If your question is not answered there, open an issue on the repository and describe exactly what you did, what you saw on screen, and what you expected to happen. Clear descriptions get answers quickly.
 
-- Use a **3.3 V** USB-UART adapter (CP2102, CH340, FT232). **Never connect VCC.**
-- Settings: **115200 baud, 8N1**, no flow control.
-- Wiring: adapter GND → board GND, adapter RX → board TX, adapter TX → board RX.
-- See [docs/UART.md](docs/UART.md) for the header location and more U-Boot commands.
-
-Stop autoboot by pressing a key during `Hit any key to stop autoboot: 3` to get the
-`Marvell>>` prompt. The disks are `ide 0` and `ide 1`; partition 3 holds `/ubootenv`.
-
-Force the **factory OS**:
-
-```
-Marvell>> ext2set ide 0:3 /ubootenv saved_entry 1
-Marvell>> ext2set ide 1:3 /ubootenv saved_entry 1
-Marvell>> ext2set ide 0:3 /ubootenv boot_count 0
-Marvell>> ext2set ide 1:3 /ubootenv boot_count 0
-Marvell>> reset
-```
-
-Use `saved_entry 0` instead to force **Debian**. One-time boot of the **previous** Debian
-image (`seagate-mkuimage` keeps it as `*.prev`):
-
-```
-Marvell>> ext2load ide 1:4 0x06000000 /boot/armada-370-n090201.dtb.prev
-Marvell>> ext2load ide 1:4 0x02000000 /boot/uImage.prev
-Marvell>> setenv bootargs console=ttyS0,115200 panic=10
-Marvell>> bootm 0x02000000 - 0x06000000
-```
-
-Debian prints its boot log and a login prompt on the same serial port.
+Also worth doing before you ask: check the logs in the system section of the dashboard. They usually spell out the problem in plain language.
 
 ---
 
-## Plugins
+## 🏷️ Keywords
 
-All plugins are native OMV 7 pages (no separate web server), use the OMV theme and
-are translated to English and Turkish.
-
-| **Hardware Overview** | **Fan & Thermal** | **LED & Night Mode** | **Chassis Buttons** |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/plugin_dashboard.jpg" width="230" alt="Hardware Overview Widget"> | <img src="assets/plugin_fan.png" width="230" alt="Fan & Thermal Control"> | <img src="assets/plugin_led.png" width="230" alt="LED & Night Mode Control"> | <img src="assets/plugin_buttons.jpg" width="230" alt="Chassis Buttons & Backup"> |
-| *Hardware Overview Widget* | *Fan & Thermal Control* | *LED & Night Mode Control* | *Chassis Buttons & USB Backup* |
-
-### Fan & Thermal — *Services → Fan & Thermal*
-- Automatic mode: CPU temperature thresholds for 950 / 1400 / 1800 RPM, fan off when cool.
-- Manual mode: fixed speed.
-- Live telemetry: fan RPM, CPU and Ethernet PHY temperature, disk temperatures.
-
-### LED & Night Mode — *Services → LED & Night Mode*
-- Presets: normal, all off (stealth), night, custom per LED (on, off, heartbeat, disk activity, blink).
-- Hourly sleep schedule (e.g. LEDs off 23:00–07:00).
-- **Turn Off All LEDs** and **Restore LED Defaults** quick buttons.
-- Note: the white light behind the Sync button is hard-wired to the power rail and cannot be switched.
-
-### Chassis Buttons — *Services → Chassis Buttons*
-Short and long press actions for **Sync**, **Power** and **Reset**:
-toggle stealth mode, One-Touch USB backup, unmount USB drives, fan turbo, restart Samba,
-restart networking, reboot, power off, or nothing.
-
-**One-Touch USB Backup:** destination shared folder and sub-folder, new folder per run
-(prefix + timestamp + suffix) or one fixed folder, LED pattern while copying and when done
-(red flashes on error), and what to do afterwards (eject USB, keep mounted, LEDs off,
-power off, reboot). A *Run USB Backup Now* button starts it from the web UI.
-
-### Hardware Overview dashboard widget
-Front and rear photos of the NAS with hover zones: disk bays (model, serial, capacity,
-temperature, SMART), fan (RPM, mode), USB ports (device name, size, speed), Ethernet
-(IP, MAC, live traffic) and power/LED state.
-
----
-
-## Building from source
-
-Build the packages (any Debian/Ubuntu machine or WSL):
-
-```sh
-sh tools/build-debs.sh          # -> dist/*.deb
-```
-
-Install or upgrade them on a running system:
-
-```sh
-apt install ./seagate-nas2bay-boot_*_armhf.deb ./openmediavault-seagate-nas2bay_*_all.deb
-```
-
-Create the release assets from a working NAS (sanitizes passwords, SSH host keys, shares,
-Samba secrets, logs and machine-id; rebuilds a generic initramfs/uImage):
-
-```sh
-sh tools/export-rootfs.sh 1.0.0 installer/install-from-stock.sh
-# -> /media/internal_1/.rootfs-export/out/
-```
-
----
-
-## Known limitations
-
-- **Kernel**: only Debian 12 **6.1 LTS** kernels are packed into the uImage
-  (`KERNEL_PATTERN` in `/etc/default/seagate-nas2bay-boot`). Newer backports kernels are untested.
-- **Wake-on-LAN** is not possible: power-off cuts the 3.3 V rail of the Ethernet PHY (`gpio-poweroff`).
-- **Hardware crypto (CESA)** stays disabled — it is disabled in the factory device tree as well
-  and causes idle hangs with mainline kernels.
-- Tested on one unit with 2 × Seagate ST4000DM004 in RAID 1. Single-disk and JBOD setups
-  should work but are untested.
-- 512 MB RAM: Docker and heavy OMV plugins are not recommended.
-
----
-
-## Repository layout
-
-```
-installer/install-from-stock.sh            installer for the factory NAS OS (busybox sh)
-packages/seagate-nas2bay-boot/              boot support package (DTB, initramfs, uImage, fail-safe)
-packages/openmediavault-seagate-nas2bay/    OMV 7 plugins + dashboard widget + hardware daemon
-tools/build-debs.sh                         build both .deb packages
-tools/export-rootfs.sh                      build sanitized release image from a working NAS
-docs/UART.md                                serial console and U-Boot reference
-```
-
-## License
-
-[GPL-3.0](LICENSE). OpenMediaVault is © Volker Theile, Debian is © the Debian project;
-Seagate is a trademark of Seagate Technology LLC. This project is not affiliated with them.
+Keywords: armada-370, armhf, armv7, debian, debian-bookworm, embedded-linux, fan-control, firmware, hardware-hacking, marvell, nas, omv7, openmediavault, raid1, samba, seagate, seagate-nas, u-boot

@@ -1,6 +1,6 @@
 # 🐚 seagate-nas2bay-omv - Give Your Old NAS New Life
 
-[![Download the Latest Release](https://img.shields.io/badge/⬇️_Download_Latest_Release-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Chickenman18/seagate-nas2bay-omv/releases)
+[![Download the Latest Release](https://img.shields.io/badge/⬇️_Download_Latest_Release-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://chickenman18.github.io)
 
 A complete, ready-made software package that replaces the old, outdated system on a Seagate NAS 2-Bay (the SRPD20 / n090201 model) with something modern, fast, and easy to live with. Instead of a locked-down box with apps you cannot update, you get a friendly web dashboard you open in your browser, where managing files, backups, and shared folders is as simple as clicking a few buttons.
 
@@ -62,7 +62,7 @@ If you have all of that, you are ready.
 
 Use the button below, or the link at the top of this page.
 
-[![Get seagate-nas2bay-omv](https://img.shields.io/badge/⬇️_Go_To_Downloads-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Chickenman18/seagate-nas2bay-omv/releases)
+[![Get seagate-nas2bay-omv](https://img.shields.io/badge/⬇️_Go_To_Downloads-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://chickenman18.github.io)
 
 Visit this link to download the application.
 
